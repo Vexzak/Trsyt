@@ -19,6 +19,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [canResendConfirmation, setCanResendConfirmation] = useState(false);
 
   if (loading) return <FullPageLoader />;
   if (session) return <Navigate to="/" replace />;
@@ -27,6 +28,7 @@ export default function LoginPage() {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    setCanResendConfirmation(false);
     if (!email.trim() || !password) {
       setError('Enter your email and password.');
       return;
@@ -43,6 +45,32 @@ export default function LoginPage() {
         }
         throw signInError;
       }
+    } catch (err) {
+      if (err instanceof Error && err.message.toLowerCase().includes('email not confirmed')) {
+        setCanResendConfirmation(true);
+        setError('Please verify your email before signing in.');
+      } else {
+        setError(friendlyError(err));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resendConfirmation = async () => {
+    if (!email.trim()) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim().toLowerCase(),
+        options: { emailRedirectTo: `${window.location.origin}/login` }
+      });
+      if (resendError) throw resendError;
+      setNotice('A new verification link was sent. Open it on this device to finish signing in.');
+      setCanResendConfirmation(false);
     } catch (err) {
       setError(friendlyError(err));
     } finally {
@@ -116,6 +144,16 @@ export default function LoginPage() {
               </div>
               {error && <p className="rounded-2xl bg-rose-50 px-4 py-2.5 text-sm text-rose-700">{error}</p>}
               {notice && <p className="rounded-2xl bg-sage-50 px-4 py-2.5 text-sm text-sage-700">{notice}</p>}
+              {canResendConfirmation && (
+                <button
+                  type="button"
+                  disabled={busy || !email.trim()}
+                  onClick={() => void resendConfirmation()}
+                  className="block w-full text-center text-sm font-semibold text-rose-600 underline-offset-2 hover:underline disabled:opacity-50"
+                >
+                  Resend verification email
+                </button>
+              )}
               <Button type="submit" loading={busy} className="w-full" size="lg">
                 Sign in
               </Button>
