@@ -1,11 +1,12 @@
 import {
   forwardRef,
   useId,
+  useState,
   type InputHTMLAttributes,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes
 } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 // 16px text stops iOS zooming into a focused field.
@@ -55,22 +56,39 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { className, label, error, hint, id, ...props },
+  { className, label, error, hint, id, type, ...props },
   ref
 ) {
   const autoId = useId();
   const inputId = id || autoId;
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const isPassword = type === 'password';
   return (
     <div className="w-full min-w-0">
       {label && <FieldLabel label={label} htmlFor={inputId} hint={hint} required={props.required} />}
-      <input
-        ref={ref}
-        id={inputId}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${inputId}-error` : undefined}
-        className={cn(base, error && 'border-brick', className)}
-        {...props}
-      />
+      <div className={cn(isPassword && 'relative')}>
+        <input
+          ref={ref}
+          id={inputId}
+          type={isPassword && passwordVisible ? 'text' : type}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${inputId}-error` : undefined}
+          className={cn(base, isPassword && 'pr-12', error && 'border-brick', className)}
+          {...props}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setPasswordVisible((visible) => !visible)}
+            aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+            aria-controls={inputId}
+            aria-pressed={passwordVisible}
+            className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-charcoal-muted transition hover:bg-blush hover:text-wine focus-visible:outline focus-visible:outline-2 focus-visible:outline-wine"
+          >
+            {passwordVisible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+          </button>
+        )}
+      </div>
       <FieldError id={`${inputId}-error`} error={error} />
     </div>
   );
