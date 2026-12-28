@@ -28,7 +28,7 @@ function loadYouTubeApi(): Promise<YouTubeApi> {
   if (win.YT) return Promise.resolve(win.YT);
   if (apiPromise) return apiPromise;
 
-  apiPromise = new Promise((resolve, reject) => {
+  const pending = new Promise<YouTubeApi>((resolve, reject) => {
     const previousReady = win.onYouTubeIframeAPIReady;
     const script = document.querySelector<HTMLScriptElement>('script[data-tryst-youtube-api]') ?? document.createElement('script');
     const timeout = window.setTimeout(() => reject(new Error('YouTube preview took too long to load.')), 15000);
@@ -52,7 +52,8 @@ function loadYouTubeApi(): Promise<YouTubeApi> {
     apiPromise = null;
     throw error;
   });
-  return apiPromise;
+  apiPromise = pending;
+  return pending;
 }
 
 export function prepareYouTubeClipPreview(): void {
