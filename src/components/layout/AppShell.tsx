@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom';
 import { WifiOff } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { BottomNav } from './BottomNav';
+import { InstallBanner } from './InstallBanner';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 
 export function AppShell() {
@@ -25,6 +26,7 @@ export function AppShell() {
         </main>
       </div>
       <BottomNav />
+      <InstallBanner />
     </div>
   );
 }
